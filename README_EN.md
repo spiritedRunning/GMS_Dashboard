@@ -4,6 +4,10 @@
 
 A lightweight, zero-dependency (Python standard library + Vanilla HTML/CSS/JS) **Google GMS / xTS real-time monitoring dashboard** for tracking **CTS, CTS-on-GSI, VTS, STS, and GTS** test progress, execution stage pipelines, module breakdowns, history reports, and remote test hosts.
 
+## Live Preview
+
+![Google GMS/xTS Real-time Progress Dashboard (English)](docs/preview-en.jpg)
+
 ---
 
 ## Key Features

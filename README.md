@@ -4,6 +4,10 @@
 
 一个轻量级、零第三方依赖（仅 Python 标准库 + 原生 HTML/CSS/JS）的 **Google GMS / xTS 测试实时监控看板**，用于实时跟踪 **CTS、CTS-on-GSI、VTS、STS、GTS** 的测试进度、阶段流水线、模块明细、历史报告与远端节点状态。
 
+## 运行预览
+
+![Google GMS/xTS 实时进度看板（中文）](docs/preview-zh.jpg)
+
 ---
 
 ## 核心特性
