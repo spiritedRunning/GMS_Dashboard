@@ -81,8 +81,25 @@ Open in your browser:
 
 ---
 
-## Run Tests
+## Common xTS Run Commands
+
+Once the dashboard is running, start tests from the corresponding suite's `tools/` directory and progress will be detected automatically:
 
 ```bash
-python3 -m unittest discover -s tests
+# CTS
+./cts-tradefed
+> run cts -s <serial>
+
+# CTS-on-GSI (reusing the CTS runner)
+./cts-tradefed
+> run cts-on-gsi -s <serial>
+
+# VTS / STS / GTS
+./vts-tradefed   # > run vts -s <serial>
+./sts-tradefed   # > run sts-dynamic-full -s <serial>
+./gts-tradefed   # > run gts -s <serial>
+
+# Retry only failed / incomplete modules
+> list results
+> run retry --retry <session_id> -s <serial>
 ```

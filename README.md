@@ -81,8 +81,25 @@ python3 server.py --host 0.0.0.0 --port 8765 --gms-root /path/to/GMS
 
 ---
 
-## 运行单元测试
+## 常见 xTS 启动命令示例
+
+看板启动后，在对应测试套件的 `tools/` 目录下正常启动测试即可自动识别进度：
 
 ```bash
-python3 -m unittest discover -s tests
+# CTS
+./cts-tradefed
+> run cts -s <serial>
+
+# CTS-on-GSI（复用 CTS 工具目录）
+./cts-tradefed
+> run cts-on-gsi -s <serial>
+
+# VTS / STS / GTS
+./vts-tradefed   # > run vts -s <serial>
+./sts-tradefed   # > run sts-dynamic-full -s <serial>
+./gts-tradefed   # > run gts -s <serial>
+
+# 仅复测失败和未完成的模块
+> list results
+> run retry --retry <session_id> -s <serial>
 ```
