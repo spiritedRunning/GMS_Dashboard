@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+history_reports.json
+monitor.log
+.monitor.pid
+.log_cache.json
+*.tmp
+.DS_Store

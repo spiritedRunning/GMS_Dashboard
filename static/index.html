@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google GMS/xTS 实时进度看板</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261222" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Hero Header with Banana-generated dark-tech banner -->
+    <header class="hero-header">
+      <div class="hero-bg"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-top-row">
+          <div class="brand-block">
+            <div class="status-pill" id="global-status-pill">
+              <span class="pulse-dot"></span>
+              <span id="global-status-text" data-i18n="connecting">正在连接监控服务...</span>
+            </div>
+            <h1 data-i18n="appTitle">Google GMS/xTS 实时进度看板</h1>
+            <p class="subtitle" id="suite-subtitle" data-i18n="subtitle">自动扫描 CTS · CTS-on-GSI · VTS · STS · GTS</p>
+          </div>
+          <div class="controls-block">
+          <div class="control-group">
+            <label for="node-input" data-i18n="nodeLabel">监控节点 (IP / user@IP)</label>
+            <div class="node-picker" id="node-picker">
+              <div class="node-input-wrap">
+                <div class="node-input-box">
+                  <input id="node-input" type="text" class="text-input" autocomplete="off" placeholder="本机 (或输入远端 IP)" />
+                  <button id="node-dropdown-toggle" type="button" class="dropdown-arrow-btn" title="展开节点列表">▾</button>
+                </div>
+                <button id="node-connect-btn" class="mini-btn" title="连接节点" data-i18n="connect">连接</button>
+                <button id="node-local-btn" class="mini-btn mini-btn-ghost" title="切回本机" data-i18n="local">本机</button>
+              </div>
+              <div id="node-dropdown" class="node-dropdown hidden"></div>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="run-select" data-i18n="runLabel">测试批次</label>
+            <select id="run-select" class="select-input"></select>
+          </div>
+          <div class="control-group">
+            <label for="interval-select" data-i18n="refreshLabel">自动刷新</label>
+            <select id="interval-select" class="select-input">
+              <option value="5" data-i18n="sec5">每 5 秒</option>
+              <option value="8" selected data-i18n="sec8">每 8 秒</option>
+              <option value="10" data-i18n="sec10">每 10 秒</option>
+              <option value="0" data-i18n="paused">已暂停</option>
+            </select>
+          </div>
+          <button id="refresh-btn" class="refresh-btn" title="立即刷新">
+            <svg class="countdown-ring" viewBox="0 0 36 36">
+              <circle class="ring-track" cx="18" cy="18" r="15"></circle>
+              <circle class="ring-progress" id="countdown-circle" cx="18" cy="18" r="15"></circle>
+            </svg>
+            <span id="countdown-label">8s</span>
+          </button>
+          <button id="lang-toggle-btn" type="button" class="lang-toggle-btn" title="Switch Chinese / English">中文 / EN</button>
+          </div>
+        </div>
+        <div class="device-status-bar" id="device-status-bar"></div>
+      </div>
+    </header>
+
+    <!-- xTS Suite Tabs & View Switcher -->
+    <div class="nav-bar-row">
+      <nav class="suite-tabs" id="suite-tabs" aria-label="xTS 套件切换"></nav>
+      <div class="view-switcher">
+        <button id="view-live-btn" class="view-btn active" data-i18n="tabLive">实时看板</button>
+        <button id="view-guide-btn" class="view-btn" data-i18n="tabGuide">准备事项</button>
+        <button id="view-history-btn" class="view-btn"><span data-i18n="tabHistory">历史报告</span> <span class="suite-count" id="history-count-badge">--</span></button>
+      </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <main id="dashboard-main" class="dashboard-main">
+      <!-- Stage Pipeline Stepper -->
+      <section class="card pipeline-card hidden" id="pipeline-card">
+        <div class="pipeline-header">
+          <span class="pipeline-title" data-i18n="pipelineTitle">测试执行阶段流水线</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="report-html-actions" class="report-html-actions hidden"></span>
+            <span class="badge" id="pipeline-total-time">总耗时: --</span>
+            <span class="badge" id="pipeline-current-badge">--</span>
+          </div>
+        </div>
+        <div class="pipeline-track" id="pipeline-track"></div>
+      </section>
+
+      <!-- Empty Suite Setup Guide (shown when selected suite has no runs) -->
+      <section class="card guide-card hidden" id="suite-guide-card"></section>
+
+      <!-- Top Row: Overall Progress + Active Module + Case Distribution -->
+      <section class="top-grid">
+        <!-- Overall Progress Card -->
+        <div class="card progress-card">
+          <div class="card-header">
+            <h2 data-i18n="overallProgress">整体模块进度</h2>
+            <span class="badge" id="device-badge">设备: --</span>
+          </div>
+          <div class="progress-body">
+            <div class="radial-wrap">
+              <svg class="radial-svg" viewBox="0 0 160 160">
+                <defs>
+                  <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#06b6d4" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                </defs>
+                <circle class="radial-track" cx="80" cy="80" r="66"></circle>
+                <circle class="radial-fill" id="overall-ring" cx="80" cy="80" r="66"></circle>
+              </svg>
+              <div class="radial-center">
+                <div class="radial-pct" id="overall-pct">0.0%</div>
+                <div class="radial-sub" id="modules-fraction">0 / 0 模块</div>
+              </div>
+            </div>
+            <div class="progress-meta">
+              <div class="meta-row">
+                <span class="meta-label" data-i18n="runStatus">运行状态</span>
+                <span class="meta-value" id="run-state-text">--</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label" data-i18n="elapsedTime">已运行时间</span>
+                <span class="meta-value" id="elapsed-text">--</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label" data-i18n="totalCases">总用例统计</span>
+                <span class="meta-value" id="total-cases-text">0</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label" data-i18n="modulePct">模块完成进度</span>
+                <span class="meta-value" id="linear-pct-text">0.0%</span>
+              </div>
+              <div class="shimmer-bar-wrap">
+                <div class="shimmer-bar" id="overall-linear-bar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Module Card -->
+        <div class="card active-card">
+          <div class="card-header">
+            <h2 data-i18n="activeModule">当前测试模块</h2>
+            <span class="badge badge-live" id="active-mod-badge">IDLE</span>
+          </div>
+          <div id="active-module-body" class="active-body">
+            <div class="empty-state" data-i18n="noActiveModule">当前没有正在运行的模块</div>
+          </div>
+        </div>
+
+        <!-- Distribution Donut Card -->
+        <div class="card donut-card">
+          <div class="card-header">
+            <h2 data-i18n="caseDist">用例结果分布</h2>
+            <span class="badge" id="pass-rate-badge">通过率 --</span>
+          </div>
+          <div class="donut-body">
+            <svg class="donut-svg" viewBox="0 0 140 140" id="donut-svg">
+              <circle class="donut-track" cx="70" cy="70" r="52"></circle>
+              <g id="donut-segments"></g>
+            </svg>
+            <div class="donut-legend" id="donut-legend">
+              <div class="legend-item"><span class="dot dot-pass"></span>Passed<strong id="leg-pass">0</strong></div>
+              <div class="legend-item"><span class="dot dot-fail"></span>Failed<strong id="leg-fail">0</strong></div>
+              <div class="legend-item"><span class="dot dot-assume"></span>Assumption Fail<strong id="leg-assume">0</strong></div>
+              <div class="legend-item"><span class="dot dot-ignore"></span>Ignored / Skip<strong id="leg-ignore">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Stat Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-pass">
+          <div class="kpi-label">Passed</div>
+          <div class="kpi-value" id="stat-passed">0</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+        <div class="kpi-card kpi-fail">
+          <div class="kpi-label">Failed</div>
+          <div class="kpi-value" id="stat-failed">0</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+        <div class="kpi-card kpi-assume">
+          <div class="kpi-label">Assumption Failure</div>
+          <div class="kpi-value" id="stat-assume">0</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+        <div class="kpi-card kpi-ignore">
+          <div class="kpi-label">Ignored / Skipped</div>
+          <div class="kpi-value" id="stat-ignored">0</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+      </section>
+
+      <!-- Module Breakdown Table -->
+      <section class="card table-card">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <h2 data-i18n="moduleBreakdown">模块执行明细</h2>
+            <span class="badge" id="visible-mod-count">0 个模块</span>
+          </div>
+          <div class="toolbar-right">
+            <div class="filter-pills" id="status-filters">
+              <button class="filter-btn active" data-filter="all">All</button>
+              <button class="filter-btn" data-filter="running">Running</button>
+              <button class="filter-btn" data-filter="failed">Failed</button>
+              <button class="filter-btn" data-filter="incomplete">Incomplete</button>
+              <button class="filter-btn" data-filter="passed">Passed</button>
+            </div>
+            <input type="search" id="module-search" class="search-input" placeholder="Search module (e.g. Deqp, Media)..." />
+            <select id="page-size-select" class="select-input select-compact" aria-label="Rows per page">
+              <option value="20">20 / page</option>
+              <option value="50" selected>50 / page</option>
+              <option value="100">100 / page</option>
+              <option value="0">Show All</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Module</th>
+                <th class="num">Passed</th>
+                <th class="num">Failed</th>
+                <th class="num">Skipped / Ignored</th>
+                <th class="num">Total</th>
+                <th class="num">Duration</th>
+              </tr>
+            </thead>
+            <tbody id="module-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar" id="module-pagination"></div>
+      </section>
+    </main>
+
+    <!-- History Reports View -->
+    <!-- Standalone Setup Guide View -->
+    <section id="guide-view" class="dashboard-main hidden">
+      <section class="card guide-card" id="standalone-guide-card"></section>
+    </section>
+
+    <section id="history-view" class="history-view hidden">
+      <section class="kpi-grid" id="history-kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="histTotalRuns">历史测试报告总数</div>
+          <div class="kpi-value" id="hist-total-runs">0</div>
+          <div class="kpi-bar"><span style="background: linear-gradient(90deg, #06b6d4, #38bdf8)"></span></div>
+        </div>
+        <div class="kpi-card kpi-pass">
+          <div class="kpi-label" data-i18n="histLatestRate">最近一次通过率</div>
+          <div class="kpi-value" id="hist-latest-rate">--</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+        <div class="kpi-card kpi-assume">
+          <div class="kpi-label" data-i18n="histSuiteTypes">覆盖套件类型</div>
+          <div class="kpi-value" id="hist-suite-types">--</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+        <div class="kpi-card kpi-ignore">
+          <div class="kpi-label" data-i18n="histLatestCases">最近报告总用例</div>
+          <div class="kpi-value" id="hist-latest-cases">0</div>
+          <div class="kpi-bar"><span></span></div>
+        </div>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <h2 data-i18n="historyReports">History Reports</h2>
+            <span class="badge" id="history-visible-count">0 条记录</span>
+          </div>
+          <div class="toolbar-right">
+            <div class="filter-pills" id="history-suite-filters">
+              <button class="filter-btn active" data-suite="all">All</button>
+              <button class="filter-btn" data-suite="cts">CTS</button>
+              <button class="filter-btn" data-suite="cts-on-gsi">CTS-on-GSI</button>
+              <button class="filter-btn" data-suite="vts">VTS</button>
+              <button class="filter-btn" data-suite="sts">STS</button>
+              <button class="filter-btn" data-suite="gts">GTS</button>
+            </div>
+            <input type="search" id="history-search" class="search-input" placeholder="搜索设备、Build 或时间..." />
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height: 620px; overflow-y: auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th data-i18n="colType">类型 / 来源</th>
+                <th data-i18n="colTimeRange">开始时间 → 结束时间</th>
+                <th data-i18n="colDeviceBuild">设备 / Build</th>
+                <th class="num" data-i18n="colModProgress">模块进度</th>
+                <th class="num" data-i18n="colTotalCases">总用例</th>
+                <th class="num">Passed</th>
+                <th class="num">Failed</th>
+                <th class="num">Assume / Ignore</th>
+                <th class="num" data-i18n="colPassRate">通过率</th>
+                <th data-i18n="colActions">明细</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer-bar">
+      <span id="footer-root">GMS Root: --</span>
+      <span id="footer-updated">最后更新: --</span>
+    </footer>
+  </div>
+
+  <script src="/static/app.js?v=20261222"></script>
+</body>
+</html>
